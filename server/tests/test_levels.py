@@ -1,4 +1,4 @@
-# Tests for the FEC level code in wg-admin, with systemctl mocked. Run: python3 server/tests/test_levels.py hub   (or exit)
+# Tests for the FEC level code in wg-admin, with systemctl mocked. Run: python3 server/tests/test_levels.py hub
 import base64, importlib.machinery, importlib.util, json, os, sys, tempfile
 which = sys.argv[1]
 path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", which, "wg-admin")

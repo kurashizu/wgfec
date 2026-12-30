@@ -22,8 +22,8 @@ import time
 
 IFACE = "wg0"
 CONF = "/etc/wireguard/wg0.conf"
-WG = "/usr/local/bin/wg"
-WGQUICK = "/usr/local/bin/wg-quick"
+WG = "/usr/local/bin/wg" if os.path.exists("/usr/local/bin/wg") else "/usr/bin/wg"
+WGQUICK = "/usr/local/bin/wg-quick" if os.path.exists("/usr/local/bin/wg-quick") else "/usr/bin/wg-quick"
 LOCKFILE = "/run/wg-peer.lock"
 BACKUP_DIR = "/var/lib/wg-peer/backups"
 MODES_DIR = "/var/lib/wg-peer/modes"    # how each device connects (direct or speeder), so its config opens the same way
@@ -34,7 +34,19 @@ PREFIX = "10.99.0."
 POOL = range(100, 255)            # 10.99.0.100 - 10.99.0.254
 ENDPOINT = "wg.example.com:51820"   # CHANGE ME: public host:port clients connect to (server/scripts/configure.sh sets it)
 CLIENT_ALLOWED = "10.99.0.0/24, 10.0.0.0/24"
+CLIENT_DNS = ""                      # no DNS line unless set
+PREFIX6 = ""                         # e.g. "fd51:7c3b:9e12::": device 10.99.0.N also gets <prefix>N (N in hex)
 CLIENT_MTU = 1380
+SETTINGS = "/etc/wgfec.json"         # optional per-server overrides, e.g. to make this server an internet exit:
+#   {"client_allowed": "0.0.0.0/0, ::/0", "client_dns": "1.1.1.1, 8.8.8.8", "ipv6_prefix": "fd51:7c3b:9e12::"}
+try:
+    with open(SETTINGS) as _f:
+        _s = json.load(_f)
+except FileNotFoundError:
+    _s = {}
+CLIENT_ALLOWED = _s.get("client_allowed", CLIENT_ALLOWED)
+CLIENT_DNS = _s.get("client_dns", CLIENT_DNS)
+PREFIX6 = _s.get("ipv6_prefix", PREFIX6)
 
 NAME_RE = re.compile(r"^[A-Za-z0-9_.-]{1,32}$")
 KEY_RE = re.compile(r"^[A-Za-z0-9+/]{43}=$")
@@ -64,14 +76,23 @@ def read_conf():
         return f.read()
 
 
+def addresses(ip, v4len="/32"):
+    """The device's address list: IPv4, plus its IPv6 address when this server hands them out."""
+    a = ip + v4len
+    if PREFIX6:
+        a += ", %s%x/128" % (PREFIX6, int(ip.rsplit(".", 1)[1]))
+    return a
+
+
 def managed_peers(conf):
     out = {}
     for m in BLOCK_RE.finditer(conf):
         body = m.group(2)
         pk = re.search(r"^PublicKey\s*=\s*(\S+)", body, re.M)
         ip = re.search(r"^AllowedIPs\s*=\s*([0-9.]+)/32", body, re.M)
+        al = re.search(r"^AllowedIPs\s*=\s*(.+)$", body, re.M)
         if pk and ip and KEY_RE.match(pk.group(1)):
-            out[m.group(1)] = {"public_key": pk.group(1), "ip": ip.group(1)}
+            out[m.group(1)] = {"public_key": pk.group(1), "ip": ip.group(1), "allowed": al.group(1).replace(" ", "")}
     return out
 
 
@@ -171,15 +192,16 @@ def client_config(priv, ip, server_pub):
     return (
         "[Interface]\n"
         "PrivateKey = %s\n"
-        "Address = %s/32\n"
+        "Address = %s\n"
         "MTU = %d\n"
+        "%s"
         "\n"
         "[Peer]\n"
         "PublicKey = %s\n"
         "Endpoint = %s\n"
         "AllowedIPs = %s\n"
         "PersistentKeepalive = 25\n"
-    ) % (priv, ip, CLIENT_MTU, server_pub, ENDPOINT, CLIENT_ALLOWED)
+    ) % (priv, addresses(ip), CLIENT_MTU, "DNS = %s\n" % CLIENT_DNS if CLIENT_DNS else "", server_pub, ENDPOINT, CLIENT_ALLOWED)
 
 
 def key_path(name):
@@ -300,13 +322,14 @@ def cmd_add(name, static_ip=None):
     if not (KEY_RE.match(priv) and KEY_RE.match(pub)):
         raise Err("key generation failed")
 
-    block = ("# BEGIN peer:%s\n[Peer]\nPublicKey = %s\nAllowedIPs = %s/32\n"
-             "# END peer:%s\n") % (name, pub, ip, name)
+    allowed = addresses(ip)
+    block = ("# BEGIN peer:%s\n[Peer]\nPublicKey = %s\nAllowedIPs = %s\n"
+             "# END peer:%s\n") % (name, pub, allowed, name)
     new = (conf if conf.endswith("\n") else conf + "\n") + "\n" + block
 
     tmp = stage_conf(new)
     try:
-        run([WG, "set", IFACE, "peer", pub, "allowed-ips", ip + "/32"])
+        run([WG, "set", IFACE, "peer", pub, "allowed-ips", allowed.replace(" ", "")])
     except Err:
         os.unlink(tmp)
         raise
@@ -349,7 +372,7 @@ def cmd_remove(name):
         os.replace(tmp, CONF)
     except Exception as e:
         try:
-            run([WG, "set", IFACE, "peer", pub, "allowed-ips", mg[name]["ip"] + "/32"])
+            run([WG, "set", IFACE, "peer", pub, "allowed-ips", mg[name]["allowed"]])
         finally:
             if os.path.exists(tmp):
                 os.unlink(tmp)

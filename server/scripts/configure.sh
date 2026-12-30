@@ -1,6 +1,6 @@
 #!/bin/bash
 # configure.sh DIR PUBLIC_HOST[:PORT]
-# Points the admin tooling in DIR (server/hub or server/exit) at your server: replaces the wg.example.com
+# Points the admin tooling in DIR (server/hub) at your server: replaces the wg.example.com
 # placeholder with the public host name that clients should connect to.
 #   ./configure.sh ../hub vpn.mydomain.net
 set -euo pipefail

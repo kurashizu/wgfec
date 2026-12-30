@@ -1,6 +1,6 @@
 #!/bin/bash
 # deploy.sh SSH_TARGET DIR [sudo]
-# Installs the admin tooling from DIR (server/hub or server/exit) on a server that already runs the base setup
+# Installs the admin tooling from DIR (server/hub) on a server that already runs the base setup
 # (see docs/server-setup.md). Backs up what it replaces to /var/lib/wg-peer/ui-backup/ and restarts wg-web.
 #   ./deploy.sh root@my-server ../hub
 #   ./deploy.sh opc@my-server ../hub sudo

@@ -21,14 +21,17 @@ import subprocess
 import sys
 import time
 
-UNIT = "boringtun-wg0.service"
+# BoringTun if its unit is installed, else the kernel module through wg-quick
+KERNEL = not os.path.exists("/etc/systemd/system/boringtun-wg0.service")
+UNIT = "wg-quick@wg0.service" if KERNEL else "boringtun-wg0.service"
 WEB_UNIT = "wg-web.service"
 SPEEDER_UNIT = "wg-speeder.service"
 IFACE = "wg0"
 CONF = "/etc/wireguard/wg0.conf"
 PUBKEY_FILE = "/etc/wireguard/publickey"
 BORINGTUN_LOG = "/var/log/boringtun-wg0.log"
-WG = "/usr/local/bin/wg"
+WG = "/usr/local/bin/wg" if os.path.exists("/usr/local/bin/wg") else "/usr/bin/wg"
+SETTINGS = "/etc/wgfec.json"
 BORINGTUN = "/usr/local/bin/boringtun-cli"
 LOCKFILE = "/run/wg-admin.lock"
 ENDPOINT = "wg.example.com:51820"   # CHANGE ME: public host:port clients connect to (server/scripts/configure.sh sets it)
@@ -77,9 +80,16 @@ def unit_state(unit):
 def cmd_status():
     res = {"now": int(time.time()), "endpoint": ENDPOINT,
            "service": unit_state(UNIT), "web": unit_state(WEB_UNIT)}
+    res["unit"] = UNIT[:-len(".service")]
+    res["kernel"] = KERNEL
     try:
-        res["implementation"] = run([BORINGTUN, "--version"], check=False).strip() or "unknown"
-    except Err:
+        with open(SETTINGS) as f:
+            res["exit"] = "0.0.0.0/0" in json.load(f).get("client_allowed", "")
+    except (OSError, ValueError):
+        res["exit"] = False
+    try:
+        res["implementation"] = "WireGuard kernel module" if KERNEL else run([BORINGTUN, "--version"], check=False).strip() or "unknown"
+    except (Err, OSError):
         res["implementation"] = "unknown"
 
     iface = {"up": False, "address": "", "mtu": None, "listen_port": None, "public_key": ""}

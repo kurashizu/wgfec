@@ -194,8 +194,8 @@
       activity.appendChild(card('Auto-assign pool',
         el('div', { class: 'big', text: s.peers.managed + ' / ' + s.peers.pool_size }), '10.99.0.100 – 10.99.0.254', barEl));
 
-      software.appendChild(card('Implementation', el('div', { class: 'big small', text: s.implementation }), 'userspace, no kernel module needed'));
-      software.appendChild(card('Service unit', el('div', { class: 'big small', text: 'boringtun-wg0' }),
+      software.appendChild(card('Implementation', el('div', { class: 'big small', text: s.implementation }), s.kernel ? 'runs inside the Linux kernel' : 'userspace, no kernel module needed'));
+      software.appendChild(card('Service unit', el('div', { class: 'big small', text: s.unit }),
         (s.service.enabled || 'unknown') + ' at boot · web UI ' + s.web.active));
     }
 
@@ -225,7 +225,7 @@
       tbody])]);
     var addPanel = el('div', { class: 'panel' }, [
       el('h2', { text: 'Add a device' }),
-      el('div', { class: 'muted', text: 'Creates a key pair and a client config that can reach this hub and the home network (10.0.0.0/24). The config is kept on this server, so you can open it again from the list below.' }),
+      el('div', { class: 'muted', text: 'Creates a key pair and a client config for this server. The config is kept on this server, so you can open it again from the list below.' }),
       form, hint, msg]);
     addPanel.children[2].style.marginTop = '12px';
     content.appendChild(addPanel);

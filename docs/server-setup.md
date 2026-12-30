@@ -31,3 +31,14 @@ base WireGuard setup below is a checklist, because it depends on your distributi
    have their own firewall (security list or group): open the ports there too.
 9. **TLS:** the admin page speaks plain HTTP on `127.0.0.1:8788`. Front it with a reverse proxy or tunnel that terminates TLS,
    or set `WGWEB_TLS_CERT` and `WGWEB_TLS_KEY`. Set `WGWEB_TRUST_CF=0` unless the proxy in front is Cloudflare.
+
+## Internet exit
+
+By default a device config only reaches the VPN and the home network. To route all of a device's traffic through the server,
+enable IP forwarding and NAT, and create `/etc/wgfec.json` (mode 0644):
+
+```
+{"client_allowed": "0.0.0.0/0, ::/0", "client_dns": "1.1.1.1, 8.8.8.8", "ipv6_prefix": "fd51:7c3b:9e12::"}
+```
+
+With the kernel module instead of BoringTun, use `wg-quick@wg0`; `wg-admin` picks whichever unit is installed.

@@ -14,8 +14,7 @@ seen by applications down to about 1% in our tests (see [docs/findings.md](docs/
 
 | Path | What it is |
 |---|---|
-| `server/hub/` | Admin tooling for a hub server: `wg-peer` (add/remove devices), `wg-admin` (service, FEC levels, port forwarding, logs), and `app.py` + `static/` (the web UI). |
-| `server/exit/` | The same without port forwarding, for a plain exit server. |
+| `server/hub/` | Admin tooling for a server (hub, or internet exit via `/etc/wgfec.json`): `wg-peer` (add/remove devices), `wg-admin` (service, FEC levels, port forwarding, logs), and `app.py` + `static/` (the web UI). |
 | `server/systemd/` | The systemd units and sudoers rule that go with it. |
 | `server/scripts/` | `configure.sh` (set your public host), `deploy.sh` (install on a server), `install-levels.sh` (start one FEC service per level). |
 | `android/` | The **WG FEC** app: WireGuard (wireguard-go, from the official tunnel library) plus a bundled `speederv2`. |

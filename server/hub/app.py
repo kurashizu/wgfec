@@ -50,7 +50,13 @@ QUIC_UNIT = "wg-quic.service"
 QUIC_ENV = "/etc/wg-quic/relay.env"      # written by scripts/install-quic.sh: QUIC_PORT, QUIC_SNI
 SPEEDER_HOST = os.environ.get("WGWEB_ENDPOINT_HOST", "wg.example.com")   # same host as the WG endpoint
 SPEEDER_LOCAL_PORT = 51821      # where the client-side speederv2 listens on 127.0.0.1
-SPEEDER_CLIENT_MTU = 1150       # keeps each WG packet inside one FEC shard of the default mode-0 size (mtu 1250)
+try:
+    with open("/etc/wgfec.json") as _f:
+        _IPV6 = bool(json.load(_f).get("ipv6_prefix"))
+except (OSError, ValueError):
+    _IPV6 = False
+# IPv6 needs at least 1280 on the interface; without it 1150 keeps each WG packet inside one FEC shard
+SPEEDER_CLIENT_MTU = 1280 if _IPV6 else 1150       # keeps each WG packet inside one FEC shard of the default mode-0 size (mtu 1250)
 VIA_MODES = ("direct", "speeder")
 
 SESSION_TTL = 12 * 3600

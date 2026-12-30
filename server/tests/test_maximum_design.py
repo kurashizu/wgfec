@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.join(here, "..", "..", "tools"))
 import fec_design
 
 want = fec_design.table_string(fec_design.design(0.68, 1e-4))
-for which in ("hub", "exit"):
+for which in ("hub",):
     loader = importlib.machinery.SourceFileLoader("wgadmin_" + which, os.path.join(here, "..", which, "wg-admin"))
     spec = importlib.util.spec_from_loader(loader.name, loader); m = importlib.util.module_from_spec(spec); loader.exec_module(m)
     lv = [p for p in m.PRESETS if p[0] == "maximum"][0]

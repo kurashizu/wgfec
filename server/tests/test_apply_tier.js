@@ -1,6 +1,6 @@
 // The level picker of the admin page rewrites the client command like the Android app does. Run: node server/tests/test_apply_tier.js
 const fs = require('fs'), path = require('path'), assert = require('assert');
-for (const which of ['hub', 'exit']) {
+for (const which of ['hub']) {
   const src = fs.readFileSync(path.join(__dirname, '..', which, 'static', 'app.js'), 'utf8');
   const a = src.indexOf('  function setLong('), b = src.indexOf('  function showConfig(');
   assert(a > 0 && b > a, which + ': helper not found');
